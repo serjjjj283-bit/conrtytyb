@@ -1,0 +1,355 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CONRTYTYB</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101116;color:white;font-family:Arial,sans-serif}
+header{height:65px;background:#191a22;display:flex;align-items:center;
+justify-content:space-between;padding:0 16px;position:sticky;top:0;z-index:5}
+.logo{font-size:23px;font-weight:900;color:#ff4747}
+button{border:0;border-radius:9px;padding:10px 14px;cursor:pointer;
+background:#ff414b;color:white;font-weight:bold}
+input,textarea{background:#242630;color:white;border:1px solid #41434e;
+border-radius:9px;padding:12px;width:100%;margin:6px 0}
+nav{display:flex;gap:8px;overflow-x:auto;padding:12px;background:#191a22}
+nav button{white-space:nowrap;background:#292b36}
+main{padding:15px;max-width:950px;margin:auto}
+.card{background:#1b1d26;border-radius:13px;padding:14px;margin-bottom:14px}
+.hidden{display:none!important}
+.avatar{width:43px;height:43px;border-radius:50%;object-fit:cover;
+background:#444;vertical-align:middle}
+video{width:100%;max-height:480px;background:black;border-radius:10px}
+.row{display:flex;align-items:center;gap:10px}
+.muted{color:#aaa;font-size:13px}
+h2{font-size:20px}
+.story{display:inline-flex;flex-direction:column;align-items:center;
+margin:8px;cursor:pointer}
+.story img{width:65px;height:65px;border-radius:50%;
+border:3px solid #ff454f;object-fit:cover}
+.actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.actions button{background:#30323e}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">🌍 CONRTYTYB</div>
+ <div id="headerUser">Гость</div>
+</header>
+
+<nav>
+ <button onclick="showPage('home')">🏠 Главная</button>
+ <button onclick="showPage('videos')">🎬 Видео</button>
+ <button onclick="showPage('stories')">📖 Истории</button>
+ <button onclick="showPage('upload')">➕ Добавить</button>
+ <button onclick="showPage('search')">🔎 Поиск</button>
+ <button onclick="showPage('profile')">👤 Профиль</button>
+</nav>
+
+<main>
+
+<section id="auth" class="card">
+ <h2>Добро пожаловать в CONRTYTYB!</h2>
+ <div id="register">
+  <h3>Создать аккаунт</h3>
+  <input id="regName" placeholder="Название аккаунта">
+  <input id="regPass" type="password" placeholder="Пароль">
+  <button onclick="register()">Зарегистрироваться</button>
+  <p>Уже есть аккаунт?</p>
+  <button onclick="toggleAuth()">Войти</button>
+ </div>
+ <div id="login" class="hidden">
+  <h3>Войти</h3>
+  <input id="logName" placeholder="Название аккаунта">
+  <input id="logPass" type="password" placeholder="Пароль">
+  <button onclick="login()">Войти</button>
+  <button onclick="toggleAuth()">Назад</button>
+ </div>
+</section>
+
+<section id="home" class="page hidden">
+ <h2>🌍 Главная лента</h2>
+ <div class="card">
+  <h3>📖 Истории</h3>
+  <div id="homeStories"></div>
+ </div>
+ <div id="homeVideos"></div>
+</section>
+
+<section id="videos" class="page hidden">
+ <h2>🎬 Все видео</h2>
+ <div id="allVideos"></div>
+</section>
+
+<section id="stories" class="page hidden">
+ <h2>📖 Истории пользователей</h2>
+ <div id="allStories"></div>
+</section>
+
+<section id="upload" class="page hidden">
+ <h2>➕ Создать публикацию</h2>
+ <div class="card">
+  <h3>🎬 Загрузить видео</h3>
+  <input id="videoTitle" placeholder="Название видео">
+  <textarea id="videoDesc" placeholder="Описание видео"></textarea>
+  <input id="videoFile" type="file" accept="video/*">
+  <button onclick="uploadVideo()">Опубликовать видео</button>
+ </div>
+ <div class="card">
+  <h3>📖 Добавить историю</h3>
+  <input id="storyFile" type="file" accept="image/*,video/*">
+  <button onclick="uploadStory()">Опубликовать историю</button>
+ </div>
+</section>
+
+<section id="search" class="page hidden">
+ <h2>🔎 Поиск</h2>
+ <input id="searchInput" placeholder="Видео или пользователь..."
+ oninput="searchEverything()">
+ <div id="searchResults"></div>
+</section>
+
+<section id="profile" class="page hidden">
+ <h2>👤 Мой профиль</h2>
+ <div class="card">
+  <img id="myAvatar" class="avatar" src="">
+  <h2 id="myName"></h2>
+  <p id="myBio"></p>
+  <input id="avatarFile" type="file" accept="image/*">
+  <input id="newName" placeholder="Новое название канала">
+  <textarea id="newBio" placeholder="Описание канала"></textarea>
+  <button onclick="saveProfile()">Сохранить изменения</button>
+  <button onclick="logout()">Выйти из аккаунта</button>
+ </div>
+ <h3>Мои публикации</h3>
+ <div id="myVideos"></div>
+</section>
+
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+let users=JSON.parse(localStorage.getItem('ct_users')||'[]');
+let videos=JSON.parse(localStorage.getItem('ct_videos')||'[]');
+let stories=JSON.parse(localStorage.getItem('ct_stories')||'[]');
+let current=localStorage.getItem('ct_current')||null;
+
+function save(){
+ localStorage.setItem('ct_users',JSON.stringify(users));
+ localStorage.setItem('ct_videos',JSON.stringify(videos));
+ localStorage.setItem('ct_stories',JSON.stringify(stories));
+}
+function safe(s){
+ return String(s??'').replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+function me(){return users.find(u=>u.name===current)}
+function toggleAuth(){
+ $('register').classList.toggle('hidden');
+ $('login').classList.toggle('hidden');
+}
+async function hash(s){
+ const bytes=new TextEncoder().encode(s);
+ const digest=await crypto.subtle.digest('SHA-256',bytes);
+ return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+async function register(){
+ let name=$('regName').value.trim();
+ let pass=$('regPass').value;
+ if(!name||!pass)return alert('Заполни все поля!');
+ if(users.some(u=>u.name.toLowerCase()===name.toLowerCase()))
+ return alert('Такой аккаунт уже существует!');
+ if(pass.length<4)return alert('Пароль должен содержать хотя бы 4 символа');
+ users.push({name,passHash:await hash(pass),avatar:'',bio:'Мой канал CONRTYTYB'});
+ save();current=name;
+ localStorage.setItem('ct_current',current);
+ start();
+}
+async function login(){
+ let name=$('logName').value.trim();
+ let pass=$('logPass').value;
+ let user=users.find(u=>u.name.toLowerCase()===name.toLowerCase());
+ if(!user||user.passHash!==await hash(pass))
+ return alert('Неверное имя или пароль!');
+ current=user.name;
+ localStorage.setItem('ct_current',current);
+ start();
+}
+function logout(){
+ current=null;
+ localStorage.removeItem('ct_current');
+ start();
+}
+function start(){
+ $('auth').classList.toggle('hidden',!!me());
+ $('headerUser').textContent=me()?.name||'Гость';
+ if(me())renderProfile();
+ showPage('home');
+}
+function showPage(page){
+ if(!me()&&page!=='home')return alert('Сначала войди в аккаунт!');
+ document.querySelectorAll('.page').forEach(x=>x.classList.add('hidden'));
+ $(page).classList.remove('hidden');
+ if(page==='home')renderHome();
+ if(page==='videos')renderVideos();
+ if(page==='stories')renderStories();
+ if(page==='profile')renderProfile();
+}
+function avatar(u){
+ return u?.avatar||'https://placehold.co/100x100/30323e/ffffff?text=USER';
+}
+function uploadVideo(){
+ let file=$('videoFile').files[0];
+ let title=$('videoTitle').value.trim();
+ if(!file||!title)return alert('Добавь видео и название!');
+ if(file.size>150*1024*1024)return alert('Максимальный размер видео — 150 МБ');
+ let reader=new FileReader();
+ reader.onload=()=>{
+ videos.unshift({
+ id:Date.now(),title,desc:$('videoDesc').value,
+ author:current,file:reader.result,
+ type:file.type,likes:[],comments:[],date:new Date().toLocaleString()
+ });
+ save();
+ $('videoTitle').value='';
+ $('videoDesc').value='';
+ $('videoFile').value='';
+ alert('Видео опубликовано!');
+ showPage('videos');
+ };
+ reader.readAsDataURL(file);
+}
+function uploadStory(){
+ let file=$('storyFile').files[0];
+ if(!file)return alert('Выбери файл!');
+ if(file.size>20*1024*1024)return alert('Максимальный размер — 20 МБ');
+ let reader=new FileReader();
+ reader.onload=()=>{
+ stories.unshift({
+ id:Date.now(),author:current,file:reader.result,
+ type:file.type,date:Date.now()
+ });
+ save();
+ $('storyFile').value='';
+ alert('История опубликована!');
+ showPage('stories');
+ };
+ reader.readAsDataURL(file);
+}
+function videoCard(v){
+ let u=users.find(x=>x.name===v.author);
+ return `<div class="card">
+ <div class="row">
+ <img class="avatar" src="${safe(avatar(u))}">
+ <b>${safe(v.author)}</b>
+ <span class="muted">${safe(v.date)}</span>
+ </div>
+ <h3>${safe(v.title)}</h3>
+ <video controls playsinline preload="metadata">
+ <source src="${safe(v.file)}" type="${safe(v.type)}">
+ </video>
+ <p>${safe(v.desc)}</p>
+ <div class="actions">
+ <button onclick="likeVideo(${v.id})">❤️ ${v.likes.length}</button>
+ <button onclick="commentVideo(${v.id})">💬 ${v.comments.length}</button>
+ </div>
+ <div>${v.comments.slice(-3).map(c=>`<p><b>${safe(c.author)}:</b> ${safe(c.text)}</p>`).join('')}</div>
+ </div>`;
+}
+function likeVideo(id){
+ let v=videos.find(x=>x.id===id);
+ if(!v)return;
+ if(!me())return alert('Войди в аккаунт!');
+ v.likes=v.likes||[];
+ v.likes=v.likes.includes(current)?v.likes.filter(x=>x!==current):[...v.likes,current];
+ save();renderVideos();renderHome();
+}
+function commentVideo(id){
+ let v=videos.find(x=>x.id===id);
+ if(!me())return alert('Войди в аккаунт!');
+ let text=prompt('Напиши комментарий:');
+ if(!text?.trim())return;
+ v.comments.push({author:current,text:text.trim()});
+ save();renderVideos();renderHome();
+}
+function renderVideos(){
+ $('allVideos').innerHTML=videos.map(videoCard).join('')||'<p>Пока нет видео. Добавь первое!</p>';
+}
+function renderHome(){
+ $('homeVideos').innerHTML=videos.map(videoCard).join('')||'<p>Здесь появятся видео!</p>';
+ $('homeStories').innerHTML=stories.slice(0,15).map(s=>{
+ let u=users.find(x=>x.name===s.author);
+ return `<div class="story" onclick="openStory(${s.id})">
+ <img src="${safe(avatar(u))}"><small>${safe(s.author)}</small></div>`;
+ }).join('')||'Историй пока нет';
+}
+function renderStories(){
+ $('allStories').innerHTML=stories.map(s=>{
+ return `<div class="card">
+ <b>${safe(s.author)}</b>
+ ${s.type.startsWith('video/')?
+ `<video controls playsinline src="${safe(s.file)}"></video>`:
+ `<img style="width:100%;max-height:400px;object-fit:contain" src="${safe(s.file)}">`}
+ </div>`;
+ }).join('')||'Историй пока нет';
+}
+function openStory(id){
+ let s=stories.find(x=>x.id===id);
+ if(!s)return;
+ if(s.type.startsWith('video/')){
+ $('allStories').innerHTML=`<div class="card"><video controls autoplay src="${safe(s.file)}"></video></div>`;
+ }else{
+ $('allStories').innerHTML=`<div class="card"><h3>${safe(s.author)}</h3><img style="width:100%" src="${safe(s.file)}"></div>`;
+ }
+ showPage('stories');
+}
+function renderProfile(){
+ let u=me();if(!u)return;
+ $('myAvatar').src=avatar(u);
+ $('myName').textContent=u.name;
+ $('myBio').textContent=u.bio||'';
+ $('myVideos').innerHTML=videos.filter(v=>v.author===current).map(videoCard).join('')||'У тебя ещё нет видео';
+}
+function saveProfile(){
+ let u=me();if(!u)return;
+ let name=$('newName').value.trim();
+ if(name&&name!==current){
+ if(users.some(x=>x.name.toLowerCase()===name.toLowerCase()))
+ return alert('Это имя уже занято!');
+ users.forEach(x=>{
+ videos.forEach(v=>{if(v.author===current)v.author=name});
+ stories.forEach(s=>{if(s.author===current)s.author=name});
+ });
+ u.name=name;current=name;
+ localStorage.setItem('ct_current',current);
+ }
+ u.bio=$('newBio').value;
+ let file=$('avatarFile').files[0];
+ if(file){
+ if(file.size>2*1024*1024)return alert('Аватарка должна быть меньше 2 МБ');
+ let reader=new FileReader();
+ reader.onload=()=>{u.avatar=reader.result;save();start()};
+ reader.readAsDataURL(file);
+ }else{save();start()}
+}
+function searchEverything(){
+ let q=$('searchInput').value.toLowerCase();
+ let foundUsers=users.filter(u=>u.name.toLowerCase().includes(q));
+ let foundVideos=videos.filter(v=>v.title.toLowerCase().includes(q)||v.author.toLowerCase().includes(q));
+ $('searchResults').innerHTML=
+ '<h3>👤 Каналы</h3>'+
+ foundUsers.map(u=>`<div class="card row">
+ <img class="avatar" src="${safe(avatar(u))}">
+ <b>${safe(u.name)}</b></div>`).join('')+
+ '<h3>🎬 Видео</h3>'+
+ foundVideos.map(videoCard).join('');
+}
+start();
+</script>
+</body>
+</html>
